@@ -1,12 +1,17 @@
-# Resume-JD Match Analyzer (v1)
+# Resume-JD Match Analyzer (v2)
 
-A lightweight Python + Streamlit application that compares an uploaded resume (PDF or DOCX) against a pasted job description (JD) and reports a **Resume-JD Match Score**, matched skills, and missing skills.
+A Python + Streamlit application that compares an uploaded resume (PDF or DOCX) against a pasted job description (JD) and reports a **Resume-JD Match Score**, matched/missing skills, section-wise scores, format checks, an exportable Markdown report, and optional Gemini AI suggestions & semantic embeddings.
 
 ## What It Does
 
 - Extracts text from uploaded PDF (`pdfplumber`) and DOCX (`python-docx`) resumes, with clear error handling for scanned/image PDFs.
 - Extracts technical skills from both the resume and job description using word-boundary matching against a 200+ skill catalog (`data/skills.json`) with alias resolution (e.g., `js` -> `javascript`, `reactjs` -> `react`, `node` -> `node.js`, `postgres` -> `postgresql`).
 - Displays the overall **Resume-JD Match Score** with color coding (red `< 40%`, yellow `40% - 70%`, green `> 70%`), alongside **Matched skills**, **Missing skills**, and an expandable view of the extracted resume text.
+- **v2 Features**:
+  - **Section-wise Similarity**: Scores `Skills`, `Experience`, `Education`, and `Projects` against the JD.
+  - **Format Checks**: Checks word count, email, phone, LinkedIn, and bullet-point usage.
+  - **Exportable Report**: Download a Markdown summary (`resume_jd_match_report.md`).
+  - **Optional Gemini AI** (with `GEMINI_API_KEY` in sidebar or env): Semantic embedding similarity (`gemini-embedding-001`) and tailored improvement suggestions (`gemini-2.5-flash`).
 
 ## How Scoring Works
 
@@ -36,4 +41,4 @@ The **Resume-JD Match Score** combines two signals:
 
 ## Screenshots
 
-> _Placeholder: Add screenshots of the Resume-JD Match Score view, Matched/Missing skills columns, and Extracted Resume Text expander._
+> _Placeholder: Add screenshots of the Resume-JD Match Score view, Matched/Missing skills columns, Section-wise & Format Checks, and Extracted Resume Text expander._
