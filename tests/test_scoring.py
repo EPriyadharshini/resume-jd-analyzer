@@ -63,3 +63,12 @@ def test_calculate_match_score_overall_breakdown() -> None:
     assert result.keyword_score == pytest.approx(80.0)
     expected_overall = round(0.6 * result.keyword_score + 0.4 * result.tfidf_score, 1)
     assert result.overall_score == pytest.approx(expected_overall, abs=0.2)
+
+
+def test_extract_skills_no_false_positives_for_go_c_r() -> None:
+    """Lowercase prose 'go', 'c', 'r' should not match, while 'Go', 'C', 'R' should."""
+    prose = "Ready to go on a trip, option c or r."
+    assert extract_skills(prose) == set()
+
+    tech = "Proficient in Go, C, and R."
+    assert extract_skills(tech) == {"go", "c", "r"}

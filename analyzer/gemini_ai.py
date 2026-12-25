@@ -1,7 +1,17 @@
 """Optional Gemini AI suggestions and semantic embedding similarity."""
 
 import math
+import re
 from google import genai
+
+_EMAIL_RE = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+")
+_PHONE_RE = re.compile(r"\+?\d[\d\s\-\(\)]{7,}\d")
+
+
+def redact_pii(text: str) -> str:
+    """Redact email addresses and phone numbers from text before external API calls."""
+    redacted = _EMAIL_RE.sub("[EMAIL_REDACTED]", text)
+    return _PHONE_RE.sub("[PHONE_REDACTED]", redacted)
 
 
 def _cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
@@ -21,9 +31,11 @@ def calculate_embedding_similarity(
 ) -> float:
     """Compute semantic similarity (0-100) using Gemini embeddings."""
     client = genai.Client(api_key=api_key)
+    safe_resume = redact_pii(resume_text[:8000])
+    safe_jd = redact_pii(jd_text[:8000])
     response = client.models.embed_content(
         model="gemini-embedding-001",
-        contents=[resume_text[:8000], jd_text[:8000]],
+        contents=[safe_resume, safe_jd],
     )
     embeddings = response.embeddings
     if not embeddings or len(embeddings) < 2:
@@ -49,11 +61,11 @@ def get_gemini_suggestions(
         "1. How to naturally incorporate relevant missing skills (only if truthful).\n"
         "2. Specific bullet-point improvements to better align with the JD.\n"
         "3. Any key experience gaps to address.\n\n"
-        f"--- RESUME ---\n{resume_text[:6000]}\n\n"
-        f"--- JOB DESCRIPTION ---\n{jd_text[:4000]}"
+        f"--- RESUME ---\n{redact_pii(resume_text[:6000])}\n\n"
+        f"--- JOB DESCRIPTION ---\n{redact_pii(jd_text[:4000])}"
     )
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.8-flash",
         contents=prompt,
     )
     return (response.text or "").strip()

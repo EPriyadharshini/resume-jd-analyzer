@@ -1,6 +1,7 @@
 """Unit tests for v2 modules: format_check, sections, and report."""
 
 from analyzer.format_check import check_resume_format
+from analyzer.gemini_ai import redact_pii
 from analyzer.report import generate_markdown_report
 from analyzer.scoring import MatchResult
 from analyzer.sections import score_sections, split_resume_sections
@@ -56,3 +57,13 @@ def test_generate_markdown_report() -> None:
     assert "82.5%" in report
     assert "kubernetes" in report
     assert "Highlight Kubernetes experience." in report
+
+
+def test_redact_pii_removes_emails_and_phones() -> None:
+    """Verify emails and phone numbers are redacted before Gemini calls."""
+    raw = "Contact Jane at jane.doe@example.com or +1 (555) 123-4567."
+    redacted = redact_pii(raw)
+    assert "jane.doe@example.com" not in redacted
+    assert "555" not in redacted
+    assert "[EMAIL_REDACTED]" in redacted
+    assert "[PHONE_REDACTED]" in redacted
