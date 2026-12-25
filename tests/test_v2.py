@@ -36,6 +36,18 @@ def test_split_resume_sections_and_score() -> None:
     assert scores["projects"] == 0.0
 
 
+def test_split_resume_sections_inline_and_numbered_headers() -> None:
+    """Verify inline ('Skills: ...') and numbered ('1. Experience') headers are parsed."""
+    resume = (
+        "Skills: Python, Docker, SQL\n"
+        "1. Experience\n"
+        "Built data pipelines."
+    )
+    sections = split_resume_sections(resume)
+    assert "Python, Docker, SQL" in sections["skills"]
+    assert "Built data pipelines." in sections["experience"]
+
+
 def test_generate_markdown_report() -> None:
     """Verify Markdown report includes score, skills, sections, and format checks."""
     match_res = MatchResult(

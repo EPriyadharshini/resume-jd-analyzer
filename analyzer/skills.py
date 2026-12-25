@@ -63,3 +63,32 @@ def extract_skills(
             matched.add(target)
 
     return matched
+
+
+def extract_skills_with_evidence(
+    text: str,
+    skills_path: Path = _SKILLS_PATH,
+) -> dict[str, list[str]]:
+    """Extract canonical skills mapped to the resume lines where each skill was found."""
+    if not text or not text.strip():
+        return {}
+
+    canonical_skills, aliases = load_skills_data(skills_path)
+    patterns: list[tuple[str, re.Pattern[str]]] = [
+        (skill, _compile_skill_pattern(skill)) for skill in canonical_skills
+    ] + [
+        (target, _compile_skill_pattern(alias)) for alias, target in aliases.items()
+    ]
+
+    evidence: dict[str, list[str]] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        for canonical, pattern in patterns:
+            if pattern.search(line):
+                lines = evidence.setdefault(canonical, [])
+                if line not in lines:
+                    lines.append(line)
+
+    return evidence

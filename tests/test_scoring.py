@@ -6,8 +6,10 @@ from analyzer.scoring import (
     calculate_keyword_score,
     calculate_match_score,
     calculate_tfidf_score,
+    rank_job_descriptions,
+    split_jd_requirements,
 )
-from analyzer.skills import extract_skills
+from analyzer.skills import extract_skills, extract_skills_with_evidence
 
 
 def test_extract_skills_word_boundary_and_case_insensitive() -> None:
@@ -75,3 +77,41 @@ def test_extract_skills_no_false_positives_for_go_c_r() -> None:
     assert "go" not in extract_skills("Go to market strategy.")
 
     assert extract_skills("Skills: C, R, Go") == {"c", "r", "go"}
+
+
+def test_extract_skills_with_evidence() -> None:
+    """Verify each matched skill includes the resume line where it was found."""
+    resume = "Built REST APIs with FastAPI.\nDeployed services using Docker."
+    evidence = extract_skills_with_evidence(resume)
+    assert evidence["fastapi"] == ["Built REST APIs with FastAPI."]
+    assert evidence["docker"] == ["Deployed services using Docker."]
+
+
+def test_required_vs_nice_to_have_weighting() -> None:
+    """Missing a required skill should hurt more than missing a nice-to-have skill."""
+    jd = (
+        "Required:\nPython, FastAPI\n"
+        "Nice to have:\nKubernetes"
+    )
+    req, nice = split_jd_requirements(jd)
+    assert req == {"python", "fastapi"}
+    assert nice == {"kubernetes"}
+
+    missing_nice = calculate_match_score("Python, FastAPI", jd)
+    missing_req = calculate_match_score("Python, Kubernetes", jd)
+    assert missing_nice.keyword_score > missing_req.keyword_score
+    assert missing_nice.missing_nice_to_have == ["kubernetes"]
+    assert missing_req.missing_required == ["fastapi"]
+
+
+def test_rank_job_descriptions() -> None:
+    """Verify multiple JDs are ranked descending by Match Score."""
+    resume = "Python developer with FastAPI, PostgreSQL, and Docker."
+    jds = [
+        ("Frontend Role", "React, TypeScript, CSS"),
+        ("Backend Role", "Python, FastAPI, PostgreSQL"),
+    ]
+    ranked = rank_job_descriptions(resume, jds)
+    assert len(ranked) == 2
+    assert ranked[0]["Job Title"] == "Backend Role"
+    assert ranked[0]["Match Score (%)"] > ranked[1]["Match Score (%)"]

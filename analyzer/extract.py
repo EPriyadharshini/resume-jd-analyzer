@@ -13,10 +13,14 @@ class ExtractionError(Exception):
 
 
 def extract_text_from_pdf(file_obj: BinaryIO) -> str:
-    """Extract text from a PDF file-like object using pdfplumber."""
+    """Extract text from a PDF file-like object using pdfplumber, handling multi-column layouts."""
     try:
         with pdfplumber.open(file_obj) as pdf:
-            pages = [page.extract_text() or "" for page in pdf.pages]
+            pages: list[str] = []
+            for page in pdf.pages:
+                page_text = page.extract_text(layout=True) or page.extract_text() or ""
+                if page_text.strip():
+                    pages.append(page_text)
         text = "\n".join(pages).strip()
     except Exception as exc:
         raise ExtractionError(

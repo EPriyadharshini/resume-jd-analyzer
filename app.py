@@ -1,13 +1,14 @@
-"""Streamlit UI for the Resume-JD Match Analyzer (v2)."""
+"""Streamlit UI for the Resume-JD Match Analyzer."""
 
 import os
+import pandas as pd
 import streamlit as st
 
 from analyzer.extract import ExtractionError, extract_resume_text
 from analyzer.format_check import check_resume_format
 from analyzer.gemini_ai import calculate_embedding_similarity, get_gemini_suggestions
 from analyzer.report import generate_markdown_report
-from analyzer.scoring import calculate_match_score
+from analyzer.scoring import calculate_match_score, rank_job_descriptions
 from analyzer.sections import score_sections
 
 
@@ -20,34 +21,12 @@ def get_score_color(score: float) -> str:
     return "#2ecc71"
 
 
-def main() -> None:
-    """Render the Resume-JD Match Analyzer Streamlit application."""
-    st.set_page_config(page_title="Resume-JD Match Analyzer", layout="wide")
-    st.title("Resume-JD Match Analyzer")
-    st.write(
-        "Upload your resume (PDF or DOCX) and paste a job description to see "
-        "your match score, section breakdown, format checks, and optional AI suggestions."
-    )
-
-    with st.sidebar:
-        st.header("Optional AI Settings (v2)")
-        api_key_input = st.text_input(
-            "Gemini API Key",
-            type="password",
-            value=os.environ.get("GEMINI_API_KEY", ""),
-            help="Optional. Enables Gemini semantic embeddings and tailored suggestions.",
-        )
-        enable_ai = bool(api_key_input.strip())
-        if enable_ai:
-            st.success("Gemini AI features enabled.")
-        else:
-            st.info("Running in local-only mode (no API key required).")
-
-    uploaded_file = st.file_uploader("Upload Resume (PDF or DOCX)", type=["pdf", "docx"])
+def _render_single_jd_tab(uploaded_file, enable_ai: bool, api_key: str) -> None:
+    """Render the single Resume vs JD analysis tab."""
     jd_text = st.text_area(
         "Paste Job Description (JD)",
         height=220,
-        placeholder="Paste the full job description here...",
+        placeholder="Paste the full job description here (supports Required vs Nice-to-have sections)...",
     )
 
     if st.button("Analyze Match", type="primary"):
@@ -74,10 +53,10 @@ def main() -> None:
             with st.spinner("Running Gemini embeddings and suggestions..."):
                 try:
                     embedding_score = calculate_embedding_similarity(
-                        resume_text, jd_text, api_key_input.strip()
+                        resume_text, jd_text, api_key
                     )
                     ai_suggestions = get_gemini_suggestions(
-                        resume_text, jd_text, result.missing_skills, api_key_input.strip()
+                        resume_text, jd_text, result.missing_skills, api_key
                     )
                 except Exception as exc:
                     st.warning(f"Gemini AI step skipped: {exc}")
@@ -90,7 +69,7 @@ def main() -> None:
             unsafe_allow_html=True,
         )
         caption = (
-            f"Keyword Score: {result.keyword_score:.1f}% (60% weight) | "
+            f"Weighted Keyword Score: {result.keyword_score:.1f}% (60% weight) | "
             f"TF-IDF Similarity: {result.tfidf_score:.1f}% (40% weight)"
         )
         if embedding_score is not None:
@@ -101,15 +80,21 @@ def main() -> None:
         with col_matched:
             st.subheader(f"Matched skills ({len(result.matched_skills)})")
             if result.matched_skills:
-                st.write(", ".join(result.matched_skills))
+                for skill in result.matched_skills:
+                    tag = "Nice-to-have" if skill in result.matched_nice_to_have else "Required"
+                    evidence_lines = result.skill_evidence.get(skill, [])
+                    snippet = evidence_lines[0] if evidence_lines else ""
+                    st.markdown(f"- **{skill}** _({tag})_ — `{snippet}`")
             else:
                 st.info("No matching skills found.")
 
         with col_missing:
             st.subheader(f"Missing skills ({len(result.missing_skills)})")
-            if result.missing_skills:
-                st.write(", ".join(result.missing_skills))
-            else:
+            if result.missing_required:
+                st.markdown("**Required:** " + ", ".join(result.missing_required))
+            if result.missing_nice_to_have:
+                st.markdown("**Nice-to-have:** " + ", ".join(result.missing_nice_to_have))
+            if not result.missing_skills:
                 st.success("No missing skills from the job description!")
 
         st.divider()
@@ -152,6 +137,66 @@ def main() -> None:
 
         with st.expander("Extracted Resume Text"):
             st.text(resume_text)
+
+
+def _render_multi_jd_tab(uploaded_file) -> None:
+    """Render the multi-JD comparison tab."""
+    st.write("Paste up to 3 job descriptions to rank how well your resume matches each role.")
+    jds: list[tuple[str, str]] = []
+    for idx in range(1, 4):
+        col_title, col_jd = st.columns([1, 3])
+        with col_title:
+            title = st.text_input(f"Job {idx} Title", value=f"Role {idx}", key=f"jd_title_{idx}")
+        with col_jd:
+            text = st.text_area(f"Job {idx} Description", height=110, key=f"jd_text_{idx}")
+        if text.strip():
+            jds.append((title, text))
+
+    if st.button("Compare Jobs"):
+        if uploaded_file is None:
+            st.error("Please upload a resume file (PDF or DOCX).")
+            return
+        if not jds:
+            st.error("Please paste at least one job description.")
+            return
+
+        try:
+            resume_text = extract_resume_text(uploaded_file.name, uploaded_file.getvalue())
+        except ExtractionError as exc:
+            st.error(str(exc))
+            return
+
+        ranked = rank_job_descriptions(resume_text, jds)
+        st.subheader("Ranked Job Matches")
+        st.dataframe(pd.DataFrame(ranked), use_container_width=True, hide_index=True)
+
+
+def main() -> None:
+    """Render the Resume-JD Match Analyzer Streamlit application."""
+    st.set_page_config(page_title="Resume-JD Match Analyzer", layout="wide")
+    st.title("Resume-JD Match Analyzer")
+
+    with st.sidebar:
+        st.header("Optional AI Settings")
+        api_key_input = st.text_input(
+            "Gemini API Key",
+            type="password",
+            value=os.environ.get("GEMINI_API_KEY", ""),
+            help="Optional. Enables Gemini semantic embeddings and tailored suggestions.",
+        )
+        enable_ai = bool(api_key_input.strip())
+        if enable_ai:
+            st.success("Gemini AI features enabled.")
+        else:
+            st.info("Running in local-only mode (no API key required).")
+
+    uploaded_file = st.file_uploader("Upload Resume (PDF or DOCX)", type=["pdf", "docx"])
+
+    tab_single, tab_multi = st.tabs(["Single JD Analysis", "Compare Multiple JDs"])
+    with tab_single:
+        _render_single_jd_tab(uploaded_file, enable_ai, api_key_input.strip())
+    with tab_multi:
+        _render_multi_jd_tab(uploaded_file)
 
 
 if __name__ == "__main__":
