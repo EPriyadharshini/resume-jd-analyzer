@@ -15,11 +15,15 @@ REQUIRED_SKILL_WEIGHT = 1.0
 NICE_TO_HAVE_SKILL_WEIGHT = 0.4
 
 _NICE_TO_HAVE_RE = re.compile(
-    r"\b(nice[\s\-]to[\s\-]have|preferred|bonus|plus|optional|good to have|desired)\b",
+    r"^\s*(?:nice[\s\-]to[\s\-]have|preferred(?:\s+skills|\s+qualifications)?|bonus(?:\s+skills)?|good to have|optional|desired)\s*[:\-]?\s*$",
     re.IGNORECASE,
 )
-_REQUIRED_HEADER_RE = re.compile(
-    r"\b(required|requirements|must[\s\-]have|qualifications|core skills)\b",
+_NICE_TO_HAVE_INLINE_RE = re.compile(
+    r"^\s*(?:nice[\s\-]to[\s\-]have|preferred|bonus|good to have|optional)\s*:",
+    re.IGNORECASE,
+)
+_SECTION_BREAK_RE = re.compile(
+    r"^\s*(?:required|requirements|must[\s\-]have|qualifications|core skills|responsibilities|what you(?:'ll| will) do|about (?:us|the role)|benefits|overview)\s*[:\-]?\s*$",
     re.IGNORECASE,
 )
 
@@ -50,11 +54,11 @@ def split_jd_requirements(jd_text: str) -> tuple[set[str], set[str]]:
         stripped = line.strip()
         if not stripped:
             continue
-        if _NICE_TO_HAVE_RE.search(stripped):
+        if _NICE_TO_HAVE_RE.match(stripped) or _NICE_TO_HAVE_INLINE_RE.match(stripped):
             in_nice_section = True
             nice_lines.append(stripped)
             continue
-        if _REQUIRED_HEADER_RE.search(stripped):
+        if _SECTION_BREAK_RE.match(stripped):
             in_nice_section = False
             required_lines.append(stripped)
             continue

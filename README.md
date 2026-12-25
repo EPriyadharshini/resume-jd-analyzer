@@ -17,8 +17,9 @@ A Python + Streamlit application that compares an uploaded resume (PDF or DOCX) 
 
 The **Resume-JD Match Score** combines two signals:
 
-- **Keyword Score (60% weight):**
-  $$\text{keyword\_score} = \frac{|\text{matched JD skills}|}{|\text{total JD skills}|} \times 100$$
+- **Weighted Keyword Score (60% weight):**
+  Required JD skills carry weight `1.0`, while Nice-to-have / Preferred / Bonus skills carry weight `0.4`:
+  $$\text{keyword\_score} = \frac{\sum w_{\text{matched}}}{\sum w_{\text{total JD skills}}} \times 100$$
 - **TF-IDF Cosine Similarity (40% weight):**
   Text is lowercased, normalized, and stripped of English stopwords, then vectorized with `TfidfVectorizer` to compute cosine similarity ($\times 100$).
 - **Overall Score:**

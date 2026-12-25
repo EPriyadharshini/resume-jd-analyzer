@@ -115,3 +115,24 @@ def test_rank_job_descriptions() -> None:
     assert len(ranked) == 2
     assert ranked[0]["Job Title"] == "Backend Role"
     assert ranked[0]["Match Score (%)"] > ranked[1]["Match Score (%)"]
+
+
+def test_plus_in_sentence_does_not_start_nice_to_have() -> None:
+    """The word 'plus' in a normal sentence must not mark skills as nice-to-have."""
+    jd = "Must know Python, plus strong Docker and PostgreSQL skills."
+    req, nice = split_jd_requirements(jd)
+    assert req == {"python", "docker", "postgresql"}
+    assert nice == set()
+
+
+def test_new_heading_ends_nice_to_have_section() -> None:
+    """A new heading like 'Responsibilities:' must end the nice-to-have section."""
+    jd = (
+        "Nice to have:\n"
+        "Kubernetes\n"
+        "Responsibilities:\n"
+        "Build backend services in Python and FastAPI."
+    )
+    req, nice = split_jd_requirements(jd)
+    assert nice == {"kubernetes"}
+    assert req == {"python", "fastapi"}
