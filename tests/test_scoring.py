@@ -66,9 +66,12 @@ def test_calculate_match_score_overall_breakdown() -> None:
 
 
 def test_extract_skills_no_false_positives_for_go_c_r() -> None:
-    """Lowercase prose 'go', 'c', 'r' should not match, while 'Go', 'C', 'R' should."""
+    """Lowercase prose 'go', 'c', 'r', and C++/C#/R&D/Go to market should not false-match."""
     prose = "Ready to go on a trip, option c or r."
     assert extract_skills(prose) == set()
 
-    tech = "Proficient in Go, C, and R."
-    assert extract_skills(tech) == {"go", "c", "r"}
+    assert "c" not in extract_skills("Experienced in C++ and C#.")
+    assert "r" not in extract_skills("Led R&D initiatives.")
+    assert "go" not in extract_skills("Go to market strategy.")
+
+    assert extract_skills("Skills: C, R, Go") == {"c", "r", "go"}

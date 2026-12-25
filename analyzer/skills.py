@@ -26,18 +26,19 @@ def load_skills_data(skills_path: Path = _SKILLS_PATH) -> tuple[set[str], dict[s
     return canonical_skills, aliases
 
 
-_CASE_SENSITIVE_SKILLS: dict[str, str] = {
-    "go": "Go",
-    "c": "C",
-    "r": "R",
+_CUSTOM_SKILL_PATTERNS: dict[str, re.Pattern[str]] = {
+    "go": re.compile(
+        r"(?<!\w)Go(?!\w)(?!\s+(?:to|through|over|for|into|on|with|back|ahead|up|down|out|away|beyond)\b)"
+    ),
+    "c": re.compile(r"(?<!\w)C(?![\w+#])"),
+    "r": re.compile(r"(?<!\w)R(?![\w&])"),
 }
 
 
 def _compile_skill_pattern(term: str) -> re.Pattern[str]:
-    """Compile a word-boundary regex for a skill term (case-sensitive for ambiguous short names)."""
-    if term in _CASE_SENSITIVE_SKILLS:
-        exact = re.escape(_CASE_SENSITIVE_SKILLS[term])
-        return re.compile(rf"(?<!\w){exact}(?!\w)")
+    """Compile a word-boundary regex for a skill term (with custom rules for ambiguous short names)."""
+    if term in _CUSTOM_SKILL_PATTERNS:
+        return _CUSTOM_SKILL_PATTERNS[term]
     escaped = re.escape(term)
     return re.compile(rf"(?<!\w){escaped}(?!\w)", re.IGNORECASE)
 
