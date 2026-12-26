@@ -4,10 +4,15 @@ import os
 import pandas as pd
 import streamlit as st
 
+from analyzer.experience import check_experience
 from analyzer.extract import ExtractionError, extract_resume_text
 from analyzer.format_check import check_resume_format
 from analyzer.gemini_ai import calculate_embedding_similarity, get_gemini_suggestions
-from analyzer.report import format_missing_skill_guidance, generate_markdown_report
+from analyzer.report import (
+    format_missing_skill_guidance,
+    generate_markdown_report,
+    generate_pdf_report,
+)
 from analyzer.scoring import calculate_match_score, rank_job_descriptions
 from analyzer.sections import score_sections
 
@@ -100,6 +105,7 @@ def _render_single_jd_tab(uploaded_file, enable_ai: bool, api_key: str) -> None:
         result = calculate_match_score(resume_text, jd_text)
         section_scores = score_sections(resume_text, jd_text)
         format_result = check_resume_format(resume_text)
+        exp_result = check_experience(resume_text, jd_text)
 
         embedding_score: float | None = None
         ai_suggestions: str | None = None
@@ -183,6 +189,12 @@ def _render_single_jd_tab(uploaded_file, enable_ai: bool, api_key: str) -> None:
                 f"LinkedIn {'✅' if format_result.has_linkedin else '❌'}"
             )
             st.write(f"**Bullet points:** {'✅' if format_result.has_bullets else '❌'}")
+            if exp_result.jd_required_years is not None:
+                exp_status = "✅" if exp_result.meets_requirement else "⚠️"
+                st.write(
+                    f"**Experience:** {exp_status} Resume ~{exp_result.resume_years or 0} yrs "
+                    f"(JD asks {exp_result.jd_required_years}+ yrs)"
+                )
             for warning in format_result.warnings:
                 st.warning(warning)
 
@@ -198,12 +210,21 @@ def _render_single_jd_tab(uploaded_file, enable_ai: bool, api_key: str) -> None:
             embedding_score=embedding_score,
             ai_suggestions=ai_suggestions,
         )
-        st.download_button(
-            label="Download Report (.md)",
-            data=report_md,
-            file_name="resume_jd_match_report.md",
-            mime="text/markdown",
-        )
+        col_dl_md, col_dl_pdf = st.columns(2)
+        with col_dl_md:
+            st.download_button(
+                label="Download Report (.md)",
+                data=report_md,
+                file_name="resume_jd_match_report.md",
+                mime="text/markdown",
+            )
+        with col_dl_pdf:
+            st.download_button(
+                label="Download Report (.pdf)",
+                data=generate_pdf_report(report_md),
+                file_name="resume_jd_match_report.pdf",
+                mime="application/pdf",
+            )
 
         with st.expander("Extracted Resume Text"):
             st.text(resume_text)
