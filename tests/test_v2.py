@@ -1,5 +1,8 @@
 """Unit tests for v2 modules: format_check, sections, and report."""
 
+from unittest.mock import MagicMock, patch
+
+from analyzer.extract import extract_text_from_pdf
 from analyzer.format_check import check_resume_format
 from analyzer.gemini_ai import redact_pii
 from analyzer.report import generate_markdown_report
@@ -79,3 +82,27 @@ def test_redact_pii_removes_emails_and_phones() -> None:
     assert "555" not in redacted
     assert "[EMAIL_REDACTED]" in redacted
     assert "[PHONE_REDACTED]" in redacted
+
+
+def test_extract_pdf_uses_x_tolerance_for_tightly_spaced_words() -> None:
+    """Verify extract_text_from_pdf calls pdfplumber with x_tolerance=1.5."""
+    mock_page = MagicMock()
+    mock_page.extract_text.return_value = "Python Developer with FastAPI"
+    mock_pdf = MagicMock()
+    mock_pdf.pages = [mock_page]
+    mock_pdf.__enter__ = MagicMock(return_value=mock_pdf)
+    mock_pdf.__exit__ = MagicMock(return_value=False)
+
+    with patch("analyzer.extract.pdfplumber.open", return_value=mock_pdf):
+        text = extract_text_from_pdf(MagicMock())
+
+    mock_page.extract_text.assert_called_once_with(x_tolerance=1.5)
+    assert text == "Python Developer with FastAPI"
+
+
+def test_format_check_unicode_bullets_and_linkedin() -> None:
+    """Verify Unicode bullets (without trailing space) and LinkedIn variants are detected."""
+    resume = "linkedin.com/in/janedoe\n●Built REST APIs\n▪Deployed Docker"
+    res = check_resume_format(resume)
+    assert res.has_linkedin is True
+    assert res.has_bullets is True

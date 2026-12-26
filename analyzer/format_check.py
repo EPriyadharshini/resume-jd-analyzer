@@ -23,8 +23,10 @@ def check_resume_format(text: str) -> FormatCheckResult:
 
     has_email = bool(re.search(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", text))
     has_phone = bool(re.search(r"(\+?\d[\d\s\-\(\)]{7,}\d)", text))
-    has_linkedin = "linkedin.com" in text.lower()
-    has_bullets = bool(re.search(r"(?m)^\s*[-•*]\s+", text))
+    has_linkedin = bool(re.search(r"linkedin\.com|linkedin\s*/\s*in/", text, re.IGNORECASE))
+    has_bullets = bool(
+        re.search(r"(?m)^\s*(?:[-*]\s+|[•●○▪▫‣◦➢–—]\s*)", text)
+    )
 
     warnings: list[str] = []
     if word_count < 150:

@@ -18,7 +18,9 @@ def extract_text_from_pdf(file_obj: BinaryIO) -> str:
         with pdfplumber.open(file_obj) as pdf:
             pages: list[str] = []
             for page in pdf.pages:
-                page_text = page.extract_text(layout=True) or page.extract_text() or ""
+                page_text = (
+                    page.extract_text(x_tolerance=1.5) or page.extract_text() or ""
+                )
                 if page_text.strip():
                     pages.append(page_text)
         text = "\n".join(pages).strip()
