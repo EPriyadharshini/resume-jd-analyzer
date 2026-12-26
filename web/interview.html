@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interview Readiness</title>
+<style>
+:root{--bg:#FBF7E9;--card:#fff;--line:#E8DFC0;--text:#191939;--btn:#1B3A68;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0C0C1D;--card:#191939;--line:#2C2C55;--text:#F4F4FA;--btn:#ECB44D;--on:#191939}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif;max-width:720px;margin:auto;padding:32px 20px}
+h1{font:italic 500 40px/1.2 Georgia,serif}a{color:inherit}
+input,textarea{width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;font:inherit}
+button{background:var(--btn);color:var(--on);border:0;border-radius:12px;padding:12px 22px;font:600 15px system-ui;cursor:pointer}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px;white-space:pre-wrap}
+</style>
+<a href="/">← Job match</a>
+<h1>Can you defend your resume?</h1>
+<p>Practise questions on the skills your resume and the job share.</p>
+<form id="f">
+<input type="file" name="resume" accept=".pdf,.docx" required>
+<textarea name="jd" rows="7" placeholder="Job description" required></textarea>
+<input type="password" name="api_key" placeholder="Gemini key (optional)" autocomplete="off">
+<p>With a key, matched skills and their resume lines are sent to Google.</p>
+<button id="go">Get questions</button>
+</form>
+<div id="out" aria-live="polite"></div>
+<script>
+const $=id=>document.getElementById(id);
+function el(parent,tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e}
+$('f').onsubmit=async e=>{
+  e.preventDefault();const out=$('out');out.textContent='Preparing questions…';$('go').disabled=true;
+  try{
+    const res=await fetch('/interview',{method:'POST',body:new FormData($('f'))});
+    const d=await res.json();
+    if(!res.ok)throw new Error(typeof d.detail==='string'?d.detail:'Check your inputs.');
+    out.textContent='';
+    if(d.note)el(out,'p',d.note);
+    if(!d.items.length)el(out,'p','No shared skills found.');
+    if(d.ai)el(out,'section',d.ai);
+    else d.items.forEach(i=>{const s=el(out,'section');el(s,'h3',i.skill);el(s,'small',i.evidence);const l=el(s,'ol');i.questions.forEach(q=>el(l,'li',q))});
+  }catch(err){out.textContent=err.message}
+  $('go').disabled=false;
+};
+</script>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill Gap Tracker</title>
+<style>
+:root{--bg:#FBF7E9;--card:#fff;--line:#E8DFC0;--text:#191939;--btn:#1B3A68;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0C0C1D;--card:#191939;--line:#2C2C55;--text:#F4F4FA;--btn:#ECB44D;--on:#191939}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif;max-width:720px;margin:auto;padding:32px 20px}
+h1{font:italic 500 40px/1.2 Georgia,serif}a{color:inherit}
+input,textarea{width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;font:inherit}
+button{background:var(--btn);color:var(--on);border:0;border-radius:12px;padding:12px 22px;margin-right:8px;font:600 15px system-ui;cursor:pointer}
+.bar{height:10px;background:var(--line);border-radius:9px;margin-bottom:14px}.bar i{display:block;height:100%;background:var(--btn);border-radius:9px}
+</style>
+<a href="/">← Single job match</a>
+<h1>What should you learn next?</h1>
+<p>Add your resume and up to 10 job descriptions.</p>
+<form id="f">
+<input type="file" name="resume" accept=".pdf,.docx" required>
+<div id="jds"><textarea name="jds" rows="4" placeholder="Job description 1" required></textarea></div>
+<button type="button" id="add">+ Add job</button><button>Find gaps</button>
+</form>
+<div id="out" aria-live="polite"></div>
+<script>
+const $=id=>document.getElementById(id);
+function el(parent,tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;parent.append(e);return e}
+$('add').onclick=()=>{const n=$('jds').children.length+1;if(n>10)return;const t=el($('jds'),'textarea');t.name='jds';t.rows=4;t.placeholder='Job description '+n};
+$('f').onsubmit=async e=>{
+  e.preventDefault();const out=$('out');out.textContent='Analyzing…';
+  try{
+    const res=await fetch('/gap',{method:'POST',body:new FormData($('f'))});
+    const d=await res.json();
+    if(!res.ok)throw new Error(typeof d.detail==='string'?d.detail:'Check your inputs.');
+    out.textContent='';
+    el(out,'h2',d.gaps.length?'Missing skills, most requested first':'No missing skills found.');
+    d.gaps.forEach(g=>{el(out,'div',`${g.skill}: ${g.count} of ${d.jobs} jobs`);const bar=el(out,'div');bar.className='bar';el(bar,'i').style.width=100*g.count/d.jobs+'%'});
+  }catch(err){out.textContent=err.message}
+};
+</script>
+</html>

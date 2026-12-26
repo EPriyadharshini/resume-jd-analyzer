@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resume-JD Match Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@1,500&family=Commissioner:wght@400;500;600&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF7E9;--card:#fff;--low:#F5EFE0;--line:#E8DFC0;--text:#191939;--mute:#55556F;--btn:#1B3A68;--onbtn:#fff;--hi:#ECB44D;--bar:#1B3A68;--ok:#002110;--okbg:#C1FFD5;--no:#410004;--nobg:#FFEDEB}
+.dark{--bg:#0C0C1D;--card:#191939;--low:#13132D;--line:#2C2C55;--text:#F4F4FA;--mute:#A9A9C6;--btn:#ECB44D;--onbtn:#191939;--hi:#6FB8E6;--bar:#6FB8E6;--ok:#90F7BA;--okbg:#003920;--no:#FFDAD7;--nobg:#68000B}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:15px/1.6 Commissioner,system-ui,sans-serif;min-height:100vh}
+header,main{max-width:1024px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+header span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--hi);margin-right:8px}
+#theme{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-size:18px}
+h1{font:italic 500 clamp(32px,6vw,44px)/1.2 "Crimson Pro",serif}
+h2{font-size:18px;margin-bottom:12px}
+.sub{color:var(--mute)}small{color:var(--mute);display:block;margin-top:6px}
+.hero{text-align:center;margin-bottom:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,32px)}
+form{max-width:720px;margin:auto}
+label{display:block;font-weight:500;font-size:13px;margin:20px 0 8px}
+label:first-child{margin-top:0}
+input,textarea{width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font:inherit}
+textarea{resize:vertical}
+#drop{border:1px dashed var(--line);border-radius:12px;background:var(--low);padding:24px;text-align:center;cursor:pointer;margin:0;font-size:15px}
+#drop.over,#drop:focus-within{border-color:var(--hi)}
+#r{position:absolute;opacity:0;width:1px;height:1px}
+.btn{background:var(--btn);color:var(--onbtn);border:0;border-radius:12px;padding:14px 32px;font:600 15px Commissioner,sans-serif;cursor:pointer}
+.btn:disabled{opacity:.5}
+.end{text-align:right;margin-top:24px}
+.err{background:var(--nobg);color:var(--no);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;margin-bottom:24px}
+.ring{width:176px;height:176px;border-radius:50%;margin:auto;display:grid;place-items:center}
+.ring div{width:156px;height:156px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center}
+.ring b{font:600 36px "Source Code Pro",monospace}
+.row{display:flex;justify-content:space-between;text-transform:capitalize;font-size:13px}
+.bar{height:10px;border-radius:99px;background:var(--low);margin:4px 0 16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bar)}
+.chip{display:inline-block;border-radius:99px;padding:5px 14px;margin:0 8px 8px 0;font-size:13px}
+.ok{background:var(--okbg);color:var(--ok)}.no{background:var(--nobg);color:var(--no)}
+.warn{background:var(--low);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+h3{font-size:13px;color:var(--mute);margin:12px 0 8px}
+.ai{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><span>Resume-JD Match Analyzer</span><button id="theme" type="button"></button></header>
+<main>
+<section id="input">
+  <div class="hero"><h1>Does your resume match the job?</h1>
+  <p class="sub">Upload your resume and paste a job description to see skill gaps and section alignment.</p></div>
+  <form id="f" class="card">
+    <div id="error" class="err" role="alert" hidden></div>
+    <label>Resume <small>PDF or DOCX, max 5 MB</small></label>
+    <label id="drop"><input id="r" name="resume" type="file" accept=".pdf,.docx"><span id="file">Drag and drop your resume here, or browse</span></label>
+    <label for="j">Job description</label>
+    <textarea id="j" name="jd" rows="8" placeholder="Paste the full job description here..." required></textarea>
+    <label for="k">Gemini API key (optional)</label>
+    <input id="k" name="api_key" type="password" autocomplete="off">
+    <small>With a key, your resume and job description are sent to Google</small>
+    <div class="end"><button class="btn" id="go">Analyze match</button></div>
+  </form>
+</section>
+<section id="results" hidden></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), root=document.documentElement;
+function theme(dark){root.classList.toggle('dark',dark);$('theme').textContent=dark?'☀':'☾';$('theme').setAttribute('aria-label',dark?'Switch to light theme':'Switch to dark theme');try{localStorage.setItem('dark',dark?'1':'0')}catch(e){}}
+let saved=null;try{saved=localStorage.getItem('dark')}catch(e){}
+theme(saved!=='0');
+$('theme').onclick=()=>theme(!root.classList.contains('dark'));
+
+function fail(msg){$('error').textContent=msg;$('error').hidden=!msg}
+function showFile(){const f=$('r').files[0];$('file').textContent=f?f.name+' · '+(f.size/1048576).toFixed(1)+' MB':'Drag and drop your resume here, or browse';fail(f&&f.size>5e6?'Resume must be under 5 MB.':'')}
+$('r').onchange=showFile;
+['dragover','dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.toggle('over',t==='dragover');if(t==='drop'&&e.dataTransfer.files.length){$('r').files=e.dataTransfer.files;showFile()}}));
+
+function el(parent,tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;parent.append(e);return e}
+function card(parent,title){const c=el(parent,'article','card');if(title)el(c,'h2','',title);return c}
+function chips(c,title,list,cls,mark){el(c,'h3','',title);if(!list.length)el(c,'p','sub','None');list.forEach(s=>el(c,'span','chip '+cls,mark+' '+s))}
+
+function render(d){
+  const out=$('results');out.textContent='';
+  const top=el(out,'div','top');el(top,'h1','','Your match summary');
+  el(top,'button','btn','Analyze another').onclick=()=>{out.hidden=true;$('input').hidden=false;scrollTo(0,0)};
+  const g=el(out,'div','grid');
+  const ring=el(card(g),'div','ring');ring.style.background=`conic-gradient(var(--btn) ${d.overall_score}%,var(--line) 0)`;
+  const mid=el(ring,'div');el(mid,'b','',Math.round(d.overall_score)+'%');el(mid,'span','sub','estimate');
+  const s=card(g,'Section breakdown');
+  for(const [name,v] of Object.entries(d.sections)){const row=el(s,'div','row');el(row,'span','',name);el(row,'span','',Math.round(v)+'%');el(el(s,'div','bar'),'i').style.width=v+'%'}
+  const k=card(out,'Skills');k.style.marginBottom='24px';
+  chips(k,'Matched',d.matched_skills,'ok','✓');
+  chips(k,'Missing: required',d.missing_required,'no','✗');
+  chips(k,'Missing: nice-to-have',d.missing_nice_to_have,'no','✗');
+  el(k,'small','','Add a skill only if you have actually used it');
+  const p=card(out,'Proof check');p.style.marginBottom='24px';
+  if(d.proof){chips(p,'Shown in projects or experience',d.proof.used,'ok','✓');chips(p,'Not found in projects or experience',d.proof.unproven,'no','!');el(p,'small','','If you have used one of these, mention it in a project bullet.')}
+  else el(p,'p','sub','No Projects or Experience heading found, so this could not be checked.');
+  const a=card(out);a.style.marginBottom='24px';const det=el(a,'details');el(det,'summary','','ATS view: the text this app read from your resume');el(det,'p','ai',d.text);
+  const b=el(out,'div','grid');
+  const w=card(b,'Format checks');
+  (d.warnings.length?d.warnings:['No issues found.']).forEach(t=>el(w,'p','warn',t));
+  if(d.advice)el(card(b,'AI suggestions'),'p','ai',d.advice);
+  $('input').hidden=true;out.hidden=false;scrollTo(0,0);
+}
+
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const f=$('r').files[0];
+  if(!f)return fail('Please upload a resume.');
+  if(f.size>5e6)return fail('Resume must be under 5 MB.');
+  fail('');$('go').disabled=true;$('go').textContent='Analyzing resume...';
+  try{
+    const res=await fetch('/analyze',{method:'POST',body:new FormData($('f'))});
+    const d=await res.json();
+    if(!res.ok)throw new Error(typeof d.detail==='string'?d.detail:'Check your inputs.');
+    render(d);
+  }catch(err){fail(err.message||'Something went wrong. Try again.')}
+  $('go').disabled=false;$('go').textContent='Analyze match';
+};
+</script>
+</body>
+</html>
