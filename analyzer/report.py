@@ -4,6 +4,11 @@ from analyzer.format_check import FormatCheckResult
 from analyzer.scoring import MatchResult
 
 
+def format_missing_skill_guidance(skill: str) -> str:
+    """Return honest guidance text for a missing skill."""
+    return f"Add {skill} to your resume only if you have actually used it."
+
+
 def generate_markdown_report(
     result: MatchResult,
     section_scores: dict[str, float],

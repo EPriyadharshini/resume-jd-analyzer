@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 from analyzer.extract import extract_text_from_pdf
 from analyzer.format_check import check_resume_format
 from analyzer.gemini_ai import redact_pii
-from analyzer.report import generate_markdown_report
+from analyzer.report import format_missing_skill_guidance, generate_markdown_report
 from analyzer.scoring import MatchResult
 from analyzer.sections import score_sections, split_resume_sections
 
@@ -18,6 +18,14 @@ def test_check_resume_format_complete_and_warnings() -> None:
     assert res.has_phone is True
     assert res.has_linkedin is True
     assert res.has_bullets is True
+
+
+def test_format_missing_skill_guidance() -> None:
+    """Verify missing skill guidance reminds users to only add skills they used."""
+    assert (
+        format_missing_skill_guidance("kubernetes")
+        == "Add kubernetes to your resume only if you have actually used it."
+    )
     assert any("short" in w.lower() for w in res.warnings)
 
 
@@ -106,3 +114,11 @@ def test_format_check_unicode_bullets_and_linkedin() -> None:
     res = check_resume_format(resume)
     assert res.has_linkedin is True
     assert res.has_bullets is True
+
+
+def test_format_missing_skill_guidance() -> None:
+    """Verify missing skill guidance reminds users to only add skills they used."""
+    assert (
+        format_missing_skill_guidance("kubernetes")
+        == "Add kubernetes to your resume only if you have actually used it."
+    )

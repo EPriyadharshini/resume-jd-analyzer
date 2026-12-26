@@ -7,7 +7,7 @@ import streamlit as st
 from analyzer.extract import ExtractionError, extract_resume_text
 from analyzer.format_check import check_resume_format
 from analyzer.gemini_ai import calculate_embedding_similarity, get_gemini_suggestions
-from analyzer.report import generate_markdown_report
+from analyzer.report import format_missing_skill_guidance, generate_markdown_report
 from analyzer.scoring import calculate_match_score, rank_job_descriptions
 from analyzer.sections import score_sections
 
@@ -91,9 +91,13 @@ def _render_single_jd_tab(uploaded_file, enable_ai: bool, api_key: str) -> None:
         with col_missing:
             st.subheader(f"Missing skills ({len(result.missing_skills)})")
             if result.missing_required:
-                st.markdown("**Required:** " + ", ".join(result.missing_required))
+                st.markdown("**Required:**")
+                for skill in result.missing_required:
+                    st.markdown(f"- **{skill}** — {format_missing_skill_guidance(skill)}")
             if result.missing_nice_to_have:
-                st.markdown("**Nice-to-have:** " + ", ".join(result.missing_nice_to_have))
+                st.markdown("**Nice-to-have:**")
+                for skill in result.missing_nice_to_have:
+                    st.markdown(f"- **{skill}** — {format_missing_skill_guidance(skill)}")
             if not result.missing_skills:
                 st.success("No missing skills from the job description!")
 
