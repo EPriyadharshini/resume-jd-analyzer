@@ -1,10 +1,11 @@
 """Web version of the analyzer. Run: uvicorn server:app --reload"""
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict
 import json
 from pathlib import Path
+import time
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from google import genai
 
@@ -16,6 +17,20 @@ from analyzer.sections import score_sections, split_resume_sections
 from analyzer.skills import extract_skills, extract_skills_with_evidence
 
 app = FastAPI()
+
+_RATE_LIMIT_MAX = 10
+_RATE_LIMIT_WINDOW_SEC = 60.0
+_gemini_requests: dict[str, list[float]] = defaultdict(list)
+
+
+def _check_gemini_rate_limit(client_ip: str) -> None:
+    """Enforce per-IP rate limit on Gemini-backed requests."""
+    now = time.monotonic()
+    recent = [t for t in _gemini_requests[client_ip] if now - t < _RATE_LIMIT_WINDOW_SEC]
+    if len(recent) >= _RATE_LIMIT_MAX:
+        raise HTTPException(429, "Rate limit exceeded for AI requests. Try again in a minute.")
+    recent.append(now)
+    _gemini_requests[client_ip] = recent
 
 
 def proof_check(text: str, matched: list[str]):

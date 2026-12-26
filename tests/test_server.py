@@ -67,3 +67,17 @@ def test_web_pages_return_200() -> None:
     for path in ("/", "/compare", "/skill-gap-page"):
         resp = client.get(path)
         assert resp.status_code == 200
+
+
+def test_gemini_rate_limit_enforced() -> None:
+    """Verify _check_gemini_rate_limit raises HTTP 429 after max requests."""
+    import pytest
+    from fastapi import HTTPException
+    from server import _RATE_LIMIT_MAX, _check_gemini_rate_limit, _gemini_requests
+
+    _gemini_requests["test-ip"] = []
+    for _ in range(_RATE_LIMIT_MAX):
+        _check_gemini_rate_limit("test-ip")
+    with pytest.raises(HTTPException) as exc:
+        _check_gemini_rate_limit("test-ip")
+    assert exc.value.status_code == 429
