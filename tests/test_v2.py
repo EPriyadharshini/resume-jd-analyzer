@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 from analyzer.extract import extract_text_from_pdf
 from analyzer.format_check import check_resume_format
 from analyzer.gemini_ai import redact_pii, rewrite_bullet_for_jd
-from analyzer.report import format_missing_skill_guidance, generate_markdown_report
+from analyzer.report import format_missing_skill_guidance, generate_markdown_report, generate_pdf_report
 from analyzer.scoring import MatchResult
 from analyzer.sections import score_sections, split_resume_sections
 
@@ -38,6 +38,13 @@ def test_rewrite_bullet_for_jd_redacts_pii() -> None:
     call_kwargs = mock_client.models.generate_content.call_args.kwargs
     assert call_kwargs["model"] == "gemini-3.8-flash"
     assert "jane@example.com" not in call_kwargs["contents"]
+
+
+def test_generate_pdf_report_returns_valid_pdf_bytes() -> None:
+    """Verify generate_pdf_report returns a valid PDF header and EOF marker."""
+    pdf_bytes = generate_pdf_report("# Report\nScore: 80.0%")
+    assert pdf_bytes.startswith(b"%PDF-1.4")
+    assert pdf_bytes.rstrip().endswith(b"%%EOF")
     assert any("short" in w.lower() for w in res.warnings)
 
 
@@ -146,3 +153,10 @@ def test_rewrite_bullet_for_jd_redacts_pii() -> None:
     call_kwargs = mock_client.models.generate_content.call_args.kwargs
     assert call_kwargs["model"] == "gemini-3.8-flash"
     assert "jane@example.com" not in call_kwargs["contents"]
+
+
+def test_generate_pdf_report_returns_valid_pdf_bytes() -> None:
+    """Verify generate_pdf_report returns a valid PDF header and EOF marker."""
+    pdf_bytes = generate_pdf_report("# Report\nScore: 80.0%")
+    assert pdf_bytes.startswith(b"%PDF-1.4")
+    assert pdf_bytes.rstrip().endswith(b"%%EOF")
