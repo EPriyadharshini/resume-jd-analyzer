@@ -82,7 +82,7 @@ def split_jd_requirements(jd_text: str) -> tuple[set[str], set[str]]:
 def extract_jd_alternative_groups(jd_text: str) -> list[set[str]]:
     """Find skill alternative groups like 'Next.js or Vite' in JD text."""
     groups: list[set[str]] = []
-    for match in re.finditer(r"([^\n,;.]+?)\s+\bor\b\s+([^\n,;.]+)", jd_text, re.IGNORECASE):
+    for match in re.finditer(r"([^\n,;]+?)\s+\bor\b\s+([^\n,;]+)", jd_text, re.IGNORECASE):
         left_skills = extract_skills(match.group(1))
         right_skills = extract_skills(match.group(2))
         if left_skills and right_skills:

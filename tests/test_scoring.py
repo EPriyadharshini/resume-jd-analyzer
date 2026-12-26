@@ -159,6 +159,17 @@ def test_jd_or_alternatives_satisfied_by_either_skill() -> None:
     assert res.missing_required == []
 
 
+def test_jd_or_alternatives_with_dotted_skill_name() -> None:
+    """Dots inside skill names like 'Next.js' must not break 'X or Y' matching."""
+    res = calculate_match_score(
+        "Skills: Vite",
+        "Requirements:\nExperience with Next.js or Vite.",
+    )
+    assert res.missing_skills == []
+    assert res.missing_required == []
+    assert res.keyword_score == pytest.approx(100.0)
+
+
 def test_extract_skills_with_evidence_joins_wrapped_lines() -> None:
     """Wrapped PDF lines in a bullet or sentence should be joined into full evidence."""
     resume = (
