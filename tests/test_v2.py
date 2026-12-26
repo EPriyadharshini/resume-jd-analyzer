@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from analyzer.extract import extract_text_from_pdf
 from analyzer.format_check import check_resume_format
-from analyzer.gemini_ai import redact_pii
+from analyzer.gemini_ai import redact_pii, rewrite_bullet_for_jd
 from analyzer.report import format_missing_skill_guidance, generate_markdown_report
 from analyzer.scoring import MatchResult
 from analyzer.sections import score_sections, split_resume_sections
@@ -26,6 +26,18 @@ def test_format_missing_skill_guidance() -> None:
         format_missing_skill_guidance("kubernetes")
         == "Add kubernetes to your resume only if you have actually used it."
     )
+
+
+def test_rewrite_bullet_for_jd_redacts_pii() -> None:
+    """Verify rewrite_bullet_for_jd redacts PII and calls gemini-3.8-flash."""
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = MagicMock(text="• Built scalable FastAPI services.")
+    with patch("analyzer.gemini_ai.genai.Client", return_value=mock_client):
+        out = rewrite_bullet_for_jd("Built APIs (jane@example.com)", "FastAPI backend", "fake-key")
+    assert out == "• Built scalable FastAPI services."
+    call_kwargs = mock_client.models.generate_content.call_args.kwargs
+    assert call_kwargs["model"] == "gemini-3.8-flash"
+    assert "jane@example.com" not in call_kwargs["contents"]
     assert any("short" in w.lower() for w in res.warnings)
 
 
@@ -122,3 +134,15 @@ def test_format_missing_skill_guidance() -> None:
         format_missing_skill_guidance("kubernetes")
         == "Add kubernetes to your resume only if you have actually used it."
     )
+
+
+def test_rewrite_bullet_for_jd_redacts_pii() -> None:
+    """Verify rewrite_bullet_for_jd redacts PII and calls gemini-3.8-flash."""
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = MagicMock(text="• Built scalable FastAPI services.")
+    with patch("analyzer.gemini_ai.genai.Client", return_value=mock_client):
+        out = rewrite_bullet_for_jd("Built APIs (jane@example.com)", "FastAPI backend", "fake-key")
+    assert out == "• Built scalable FastAPI services."
+    call_kwargs = mock_client.models.generate_content.call_args.kwargs
+    assert call_kwargs["model"] == "gemini-3.8-flash"
+    assert "jane@example.com" not in call_kwargs["contents"]

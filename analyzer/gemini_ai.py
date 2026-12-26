@@ -69,3 +69,19 @@ def get_gemini_suggestions(
         contents=prompt,
     )
     return (response.text or "").strip()
+
+
+def rewrite_bullet_for_jd(bullet: str, jd_text: str, api_key: str) -> str:
+    """Rewrite a single resume bullet point to better align with the JD."""
+    client = genai.Client(api_key=api_key)
+    prompt = (
+        "Rewrite this resume bullet point to be more impactful and aligned with the job description, "
+        "using only truthful details from the original bullet.\n\n"
+        f"Original bullet: {redact_pii(bullet)}\n\n"
+        f"Job description excerpt:\n{redact_pii(jd_text[:2000])}"
+    )
+    response = client.models.generate_content(
+        model="gemini-3.8-flash",
+        contents=prompt,
+    )
+    return (response.text or "").strip()
