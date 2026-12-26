@@ -148,3 +148,12 @@ def test_inline_is_a_plus_marks_only_that_line_nice_to_have() -> None:
     req_only, nice_only = split_jd_requirements("Strong Python plus SQL")
     assert req_only == {"python", "sql"}
     assert nice_only == set()
+
+
+def test_jd_or_alternatives_satisfied_by_either_skill() -> None:
+    """Having either skill in 'Next.js or Vite' satisfies the requirement."""
+    jd = "Required:\nPython\nNext.js or Vite"
+    res = calculate_match_score("Experienced in Python and Next.js.", jd)
+    assert res.keyword_score == pytest.approx(100.0)
+    assert res.missing_skills == []
+    assert res.missing_required == []
