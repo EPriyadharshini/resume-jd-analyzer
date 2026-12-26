@@ -60,6 +60,12 @@ def skill_gap_page():
     return FileResponse(Path(__file__).parent / "web" / "skill_gap.html")
 
 
+@app.get("/interview")
+@app.get("/web/interview.html")
+def interview_page():
+    return FileResponse(Path(__file__).parent / "web" / "interview.html")
+
+
 @app.post("/analyze")
 def analyze(resume: UploadFile = File(...), jd: str = Form(...), api_key: str = Form("")):
     data = resume.file.read(5_000_001)
