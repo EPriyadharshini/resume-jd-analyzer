@@ -1,24 +1,36 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Before vs After — Resume-JD Match Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@1,500&family=Commissioner:wght@400;500;600&family=Source+Code+Pro:wght@600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#000;--card:#111;--line:#2a2a2a;--text:#f2f2f2;--mute:#9ca3af;--accent:#c4421e;--ok:#14532d;--bad:#7f1d1d}
-body.light{--bg:#f8fafc;--card:#fff;--line:#e2e8f0;--text:#0f172a;--mute:#64748b;--ok:#dcfce7;--bad:#fee2e2}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
+:root{--bg:#FBF7E9;--card:#fff;--low:#F5EFE0;--line:#E8DFC0;--text:#191939;--mute:#55556F;--btn:#1B3A68;--onbtn:#fff;--hi:#ECB44D;--ok:#002110;--okbg:#C1FFD5;--no:#410004;--nobg:#FFEDEB}
+.dark{--bg:#0C0C1D;--card:#191939;--low:#13132D;--line:#2C2C55;--text:#F4F4FA;--mute:#A9A9C6;--btn:#ECB44D;--onbtn:#191939;--hi:#6FB8E6;--ok:#90F7BA;--okbg:#003920;--no:#FFDAD7;--nobg:#68000B}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:15px/1.6 Commissioner,system-ui,sans-serif;min-height:100vh}
+header,main{max-width:1024px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+header span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--hi);margin-right:8px}
 nav{display:flex;gap:14px;align-items:center}
 nav a{color:inherit;text-decoration:none}
-main{max-width:860px;margin:32px auto;padding:0 16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
-label{display:block;margin:12px 0 6px;font-weight:600}
-input[type=file],textarea{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
-button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;margin-top:12px}
-#theme{background:transparent;color:var(--text);border:1px solid var(--line);margin-top:0;padding:6px 12px}
-.tag{display:inline-block;padding:3px 9px;border-radius:6px;margin:3px;font-size:13px}
-.gained{background:var(--ok)}.lost{background:var(--bad)}
+#theme{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-size:18px}
+h1{font:italic 500 clamp(32px,6vw,44px)/1.2 "Crimson Pro",serif}
+h2{font-size:18px;margin-bottom:12px}
+h3{font-size:13px;color:var(--mute);margin:14px 0 8px}
+.sub{color:var(--mute)}
+.hero{text-align:center;margin-bottom:32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,32px);max-width:720px;margin:0 auto 24px}
+label{display:block;font-weight:500;font-size:13px;margin:20px 0 8px}
+label:first-child{margin-top:0}
+input,textarea{width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font:inherit}
+textarea{resize:vertical}
+.btn{background:var(--btn);color:var(--onbtn);border:0;border-radius:12px;padding:14px 32px;font:600 15px Commissioner,sans-serif;cursor:pointer}
+.end{text-align:right;margin-top:24px}
+.chip{display:inline-block;border-radius:99px;padding:5px 14px;margin:0 8px 8px 0;font-size:13px}
+.ok{background:var(--okbg);color:var(--ok)}.no{background:var(--nobg);color:var(--no)}
 </style>
 </head>
 <body>
@@ -26,13 +38,16 @@ button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10
   <span>Resume-JD Match Analyzer</span>
   <nav>
     <a href="/">Analyze</a>
-    <a href="/compare" style="font-weight:600">Before vs After</a>
+    <a href="/compare" style="font-weight:600;color:var(--hi)">Before vs After</a>
     <a href="/skill-gap-page">Skill Gap</a>
-    <button id="theme" type="button">Theme</button>
+    <button id="theme" type="button"></button>
   </nav>
 </header>
 <main>
-  <h1>Before vs After Resume Comparison</h1>
+  <div class="hero">
+    <h1>Before vs After Comparison</h1>
+    <p class="sub">Upload your old and new resumes against one job description to see score changes and skills gained or lost.</p>
+  </div>
   <form id="cf" class="card">
     <label>Old Resume (PDF or DOCX)</label>
     <input type="file" name="old_resume" accept=".pdf,.docx" required>
@@ -40,11 +55,11 @@ button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10
     <input type="file" name="new_resume" accept=".pdf,.docx" required>
     <label>Job Description</label>
     <textarea name="jd" rows="6" required placeholder="Paste the target job description..."></textarea>
-    <button type="submit">Compare Resumes</button>
+    <div class="end"><button class="btn" type="submit">Compare Resumes</button></div>
   </form>
   <div id="res" class="card" hidden>
     <h2>Score Comparison</h2>
-    <p id="scores"></p>
+    <p id="scores" style="font-family:'Source Code Pro',monospace;font-size:16px"></p>
     <h3>Skills Gained</h3>
     <div id="gained"></div>
     <h3>Skills Lost</h3>
@@ -52,9 +67,10 @@ button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10
   </div>
 </main>
 <script>
-const b=document.body;
-if(localStorage.getItem('theme')==='light')b.classList.add('light');
-document.getElementById('theme').onclick=()=>{b.classList.toggle('light');localStorage.setItem('theme',b.classList.contains('light')?'light':'dark')};
+const root=document.documentElement,tb=document.getElementById('theme');
+const setTheme=d=>{root.classList.toggle('dark',d);tb.textContent=d?'☀':'☾';localStorage.theme=d?'dark':'light'};
+setTheme(localStorage.theme!=='light');
+tb.onclick=()=>setTheme(!root.classList.contains('dark'));
 document.getElementById('cf').onsubmit=async(e)=>{
   e.preventDefault();
   const r=await fetch('/compare-resumes',{method:'POST',body:new FormData(e.target)});
@@ -62,8 +78,8 @@ document.getElementById('cf').onsubmit=async(e)=>{
   if(!r.ok){alert(d.detail||'Error');return;}
   const sign=d.score_diff>=0?'+':'';
   document.getElementById('scores').textContent=`Old: ${d.old_score}%  |  New: ${d.new_score}%  |  Diff: ${sign}${d.score_diff}%`;
-  document.getElementById('gained').innerHTML=d.skills_gained.length?d.skills_gained.map(s=>`<span class="tag gained">✓ ${s}</span>`).join(''):'None';
-  document.getElementById('lost').innerHTML=d.skills_lost.length?d.skills_lost.map(s=>`<span class="tag lost">✗ ${s}</span>`).join(''):'None';
+  document.getElementById('gained').innerHTML=d.skills_gained.length?d.skills_gained.map(s=>`<span class="chip ok">✓ ${s}</span>`).join(''):'None';
+  document.getElementById('lost').innerHTML=d.skills_lost.length?d.skills_lost.map(s=>`<span class="chip no">✗ ${s}</span>`).join(''):'None';
   document.getElementById('res').hidden=false;
 };
 </script>
