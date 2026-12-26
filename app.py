@@ -18,25 +18,34 @@ def get_score_color(score: float) -> str:
 
 
 def _inject_theme_css() -> None:
-    """Apply dark-theme styling for buttons, progress bars, borders, and skill tags."""
+    """Apply dark-theme styling for layout width, buttons, progress bars, borders, and skill tags."""
     st.markdown(
         """
         <style>
+        .block-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
         .stButton > button, .stDownloadButton > button {
             color: #FFFFFF !important;
-            border: 1px solid #592214 !important;
+            border: 1px solid #3A2D30 !important;
         }
         .stProgress > div > div > div > div {
             background-color: #C4421E !important;
         }
         div[data-testid="stExpander"], div[data-baseweb="textarea"], div[data-baseweb="input"] {
-            border-color: #592214 !important;
+            border-color: #3A2D30 !important;
+        }
+        section[data-testid="stSidebar"] div[data-testid="stAlert"] {
+            background-color: #24191C !important;
+            color: #F3E9E4 !important;
+            border: 1px solid #3A2D30 !important;
         }
         .skill-tag-matched {
             display: inline-block;
             background-color: #303161;
             color: #F3E9E4;
-            border: 1px solid #592214;
+            border: 1px solid #3A2D30;
             border-radius: 6px;
             padding: 3px 9px;
             margin: 2px 4px 2px 0;
@@ -46,7 +55,7 @@ def _inject_theme_css() -> None:
             display: inline-block;
             background-color: #903015;
             color: #F3E9E4;
-            border: 1px solid #592214;
+            border: 1px solid #3A2D30;
             border-radius: 6px;
             padding: 3px 9px;
             margin: 2px 4px 2px 0;
