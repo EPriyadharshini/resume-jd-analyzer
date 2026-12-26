@@ -26,6 +26,10 @@ _SECTION_BREAK_RE = re.compile(
     r"^\s*(?:required|requirements|must[\s\-]have|qualifications|core skills|responsibilities|what you(?:'ll| will) do|about (?:us|the role)|benefits|overview)\s*[:\-]?\s*$",
     re.IGNORECASE,
 )
+_INLINE_NICE_PHRASE_RE = re.compile(
+    r"\b(?:is\s+a\s+plus|as\s+a\s+plus|nice[\s\-]to[\s\-]have|preferred|bonus|optional)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -61,6 +65,9 @@ def split_jd_requirements(jd_text: str) -> tuple[set[str], set[str]]:
         if _SECTION_BREAK_RE.match(stripped):
             in_nice_section = False
             required_lines.append(stripped)
+            continue
+        if _INLINE_NICE_PHRASE_RE.search(stripped):
+            nice_lines.append(stripped)
             continue
         if in_nice_section:
             nice_lines.append(stripped)

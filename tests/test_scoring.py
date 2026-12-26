@@ -136,3 +136,15 @@ def test_new_heading_ends_nice_to_have_section() -> None:
     req, nice = split_jd_requirements(jd)
     assert nice == {"kubernetes"}
     assert req == {"python", "fastapi"}
+
+
+def test_inline_is_a_plus_marks_only_that_line_nice_to_have() -> None:
+    """Phrases like 'Docker is a plus' mark only that line nice-to-have, not later lines."""
+    jd = "Requirements:\nPython\nDocker is a plus\nSQL"
+    req, nice = split_jd_requirements(jd)
+    assert req == {"python", "sql"}
+    assert nice == {"docker"}
+
+    req_only, nice_only = split_jd_requirements("Strong Python plus SQL")
+    assert req_only == {"python", "sql"}
+    assert nice_only == set()
