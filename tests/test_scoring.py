@@ -157,3 +157,17 @@ def test_jd_or_alternatives_satisfied_by_either_skill() -> None:
     assert res.keyword_score == pytest.approx(100.0)
     assert res.missing_skills == []
     assert res.missing_required == []
+
+
+def test_extract_skills_with_evidence_joins_wrapped_lines() -> None:
+    """Wrapped PDF lines in a bullet or sentence should be joined into full evidence."""
+    resume = (
+        "• Built scalable backend microservices\n"
+        "using Python, FastAPI, and Docker\n"
+        "for production workloads."
+    )
+    evidence = extract_skills_with_evidence(resume)
+    expected = "• Built scalable backend microservices using Python, FastAPI, and Docker for production workloads."
+    assert evidence["python"] == [expected]
+    assert evidence["fastapi"] == [expected]
+    assert evidence["docker"] == [expected]

@@ -65,11 +65,41 @@ def extract_skills(
     return matched
 
 
+_BULLET_START_RE = re.compile(r"^\s*(?:[-*]\s+|[•●○▪▫‣◦➢–—]\s*)")
+
+
+def _split_evidence_units(text: str) -> list[str]:
+    """Join wrapped PDF lines into full sentences or bullet points."""
+    units: list[str] = []
+    buffer: list[str] = []
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            if buffer:
+                units.append(" ".join(buffer))
+                buffer = []
+            continue
+
+        if _BULLET_START_RE.match(line) and buffer:
+            units.append(" ".join(buffer))
+            buffer = [line]
+        else:
+            buffer.append(line)
+            if line.endswith((".", "!", "?")):
+                units.append(" ".join(buffer))
+                buffer = []
+
+    if buffer:
+        units.append(" ".join(buffer))
+    return units
+
+
 def extract_skills_with_evidence(
     text: str,
     skills_path: Path = _SKILLS_PATH,
 ) -> dict[str, list[str]]:
-    """Extract canonical skills mapped to the resume lines where each skill was found."""
+    """Extract canonical skills mapped to the full sentence or bullet where each was found."""
     if not text or not text.strip():
         return {}
 
@@ -81,14 +111,11 @@ def extract_skills_with_evidence(
     ]
 
     evidence: dict[str, list[str]] = {}
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
+    for unit in _split_evidence_units(text):
         for canonical, pattern in patterns:
-            if pattern.search(line):
+            if pattern.search(unit):
                 lines = evidence.setdefault(canonical, [])
-                if line not in lines:
-                    lines.append(line)
+                if unit not in lines:
+                    lines.append(unit)
 
     return evidence
