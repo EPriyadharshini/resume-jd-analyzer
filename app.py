@@ -13,12 +13,49 @@ from analyzer.sections import score_sections
 
 
 def get_score_color(score: float) -> str:
-    """Return hex color code based on Resume-JD Match Score thresholds."""
-    if score < 40:
-        return "#e74c3c"
-    if score <= 70:
-        return "#f39c12"
-    return "#2ecc71"
+    """Return hex color code for Resume-JD Match Score."""
+    return "#C4421E"
+
+
+def _inject_theme_css() -> None:
+    """Apply dark-theme styling for buttons, progress bars, borders, and skill tags."""
+    st.markdown(
+        """
+        <style>
+        .stButton > button, .stDownloadButton > button {
+            color: #FFFFFF !important;
+            border: 1px solid #592214 !important;
+        }
+        .stProgress > div > div > div > div {
+            background-color: #C4421E !important;
+        }
+        div[data-testid="stExpander"], div[data-baseweb="textarea"], div[data-baseweb="input"] {
+            border-color: #592214 !important;
+        }
+        .skill-tag-matched {
+            display: inline-block;
+            background-color: #303161;
+            color: #F3E9E4;
+            border: 1px solid #592214;
+            border-radius: 6px;
+            padding: 3px 9px;
+            margin: 2px 4px 2px 0;
+            font-size: 0.9rem;
+        }
+        .skill-tag-missing {
+            display: inline-block;
+            background-color: #903015;
+            color: #F3E9E4;
+            border: 1px solid #592214;
+            border-radius: 6px;
+            padding: 3px 9px;
+            margin: 2px 4px 2px 0;
+            font-size: 0.9rem;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def _render_single_jd_tab(uploaded_file, enable_ai: bool, api_key: str) -> None:
@@ -84,7 +121,11 @@ def _render_single_jd_tab(uploaded_file, enable_ai: bool, api_key: str) -> None:
                     tag = "Nice-to-have" if skill in result.matched_nice_to_have else "Required"
                     evidence_lines = result.skill_evidence.get(skill, [])
                     snippet = evidence_lines[0] if evidence_lines else ""
-                    st.markdown(f"- **{skill}** _({tag})_ — `{snippet}`")
+                    st.markdown(
+                        f"<span class='skill-tag-matched'>✓ {skill} ({tag})</span> "
+                        f"<code>{snippet}</code>",
+                        unsafe_allow_html=True,
+                    )
             else:
                 st.info("No matching skills found.")
 
@@ -93,11 +134,19 @@ def _render_single_jd_tab(uploaded_file, enable_ai: bool, api_key: str) -> None:
             if result.missing_required:
                 st.markdown("**Required:**")
                 for skill in result.missing_required:
-                    st.markdown(f"- **{skill}** — {format_missing_skill_guidance(skill)}")
+                    st.markdown(
+                        f"<span class='skill-tag-missing'>✗ {skill}</span> — "
+                        f"{format_missing_skill_guidance(skill)}",
+                        unsafe_allow_html=True,
+                    )
             if result.missing_nice_to_have:
                 st.markdown("**Nice-to-have:**")
                 for skill in result.missing_nice_to_have:
-                    st.markdown(f"- **{skill}** — {format_missing_skill_guidance(skill)}")
+                    st.markdown(
+                        f"<span class='skill-tag-missing'>✗ {skill}</span> — "
+                        f"{format_missing_skill_guidance(skill)}",
+                        unsafe_allow_html=True,
+                    )
             if not result.missing_skills:
                 st.success("No missing skills from the job description!")
 
@@ -178,6 +227,7 @@ def _render_multi_jd_tab(uploaded_file) -> None:
 def main() -> None:
     """Render the Resume-JD Match Analyzer Streamlit application."""
     st.set_page_config(page_title="Resume-JD Match Analyzer", layout="wide")
+    _inject_theme_css()
     st.title("Resume-JD Match Analyzer")
 
     with st.sidebar:
