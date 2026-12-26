@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill Gap Tracker — Resume-JD Match Analyzer</title>
+<style>
+:root{--bg:#000;--card:#111;--line:#2a2a2a;--text:#f2f2f2;--mute:#9ca3af;--accent:#c4421e}
+body.light{--bg:#f8fafc;--card:#fff;--line:#e2e8f0;--text:#0f172a;--mute:#64748b}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
+nav{display:flex;gap:14px;align-items:center}
+nav a{color:inherit;text-decoration:none}
+main{max-width:860px;margin:32px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+label{display:block;margin:12px 0 6px;font-weight:600}
+input[type=file],textarea{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;margin-top:12px}
+#theme{background:transparent;color:var(--text);border:1px solid var(--line);margin-top:0;padding:6px 12px}
+li{margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <span>Resume-JD Match Analyzer</span>
+  <nav>
+    <a href="/">Analyze</a>
+    <a href="/compare">Before vs After</a>
+    <a href="/skill-gap-page" style="font-weight:600">Skill Gap</a>
+    <button id="theme" type="button">Theme</button>
+  </nav>
+</header>
+<main>
+  <h1>Skill Gap Tracker (Up to 10 JDs)</h1>
+  <form id="gf" class="card">
+    <label>Resume (PDF or DOCX)</label>
+    <input type="file" name="resume" accept=".pdf,.docx" required>
+    <label>Job Descriptions (separate each JD with a line containing <code>---</code>)</label>
+    <textarea name="jds" rows="10" required placeholder="JD 1...&#10;---&#10;JD 2..."></textarea>
+    <button type="submit">Track Skill Gaps</button>
+  </form>
+  <div id="res" class="card" hidden>
+    <h2 id="title"></h2>
+    <ul id="list"></ul>
+  </div>
+</main>
+<script>
+const b=document.body;
+if(localStorage.getItem('theme')==='light')b.classList.add('light');
+document.getElementById('theme').onclick=()=>{b.classList.toggle('light');localStorage.setItem('theme',b.classList.contains('light')?'light':'dark')};
+document.getElementById('gf').onsubmit=async(e)=>{
+  e.preventDefault();
+  const r=await fetch('/skill-gap',{method:'POST',body:new FormData(e.target)});
+  const d=await r.json();
+  if(!r.ok){alert(d.detail||'Error');return;}
+  document.getElementById('title').textContent=`Missing Skills Across ${d.total_jds} JDs`;
+  document.getElementById('list').innerHTML=d.gaps.length?d.gaps.map(g=>`<li><strong>${g.label}</strong></li>`).join(''):'<li>No missing skills!</li>';
+  document.getElementById('res').hidden=false;
+};
+</script>
+</body>
+</html>

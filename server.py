@@ -35,6 +35,16 @@ def home():
     return FileResponse(Path(__file__).parent / "web" / "index.html")
 
 
+@app.get("/compare")
+def compare_page():
+    return FileResponse(Path(__file__).parent / "web" / "compare.html")
+
+
+@app.get("/skill-gap-page")
+def skill_gap_page():
+    return FileResponse(Path(__file__).parent / "web" / "skill_gap.html")
+
+
 @app.post("/analyze")
 def analyze(resume: UploadFile = File(...), jd: str = Form(...), api_key: str = Form("")):
     data = resume.file.read(5_000_001)

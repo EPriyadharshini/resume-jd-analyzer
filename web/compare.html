@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before vs After — Resume-JD Match Analyzer</title>
+<style>
+:root{--bg:#000;--card:#111;--line:#2a2a2a;--text:#f2f2f2;--mute:#9ca3af;--accent:#c4421e;--ok:#14532d;--bad:#7f1d1d}
+body.light{--bg:#f8fafc;--card:#fff;--line:#e2e8f0;--text:#0f172a;--mute:#64748b;--ok:#dcfce7;--bad:#fee2e2}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line)}
+nav{display:flex;gap:14px;align-items:center}
+nav a{color:inherit;text-decoration:none}
+main{max-width:860px;margin:32px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+label{display:block;margin:12px 0 6px;font-weight:600}
+input[type=file],textarea{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;margin-top:12px}
+#theme{background:transparent;color:var(--text);border:1px solid var(--line);margin-top:0;padding:6px 12px}
+.tag{display:inline-block;padding:3px 9px;border-radius:6px;margin:3px;font-size:13px}
+.gained{background:var(--ok)}.lost{background:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <span>Resume-JD Match Analyzer</span>
+  <nav>
+    <a href="/">Analyze</a>
+    <a href="/compare" style="font-weight:600">Before vs After</a>
+    <a href="/skill-gap-page">Skill Gap</a>
+    <button id="theme" type="button">Theme</button>
+  </nav>
+</header>
+<main>
+  <h1>Before vs After Resume Comparison</h1>
+  <form id="cf" class="card">
+    <label>Old Resume (PDF or DOCX)</label>
+    <input type="file" name="old_resume" accept=".pdf,.docx" required>
+    <label>New Resume (PDF or DOCX)</label>
+    <input type="file" name="new_resume" accept=".pdf,.docx" required>
+    <label>Job Description</label>
+    <textarea name="jd" rows="6" required placeholder="Paste the target job description..."></textarea>
+    <button type="submit">Compare Resumes</button>
+  </form>
+  <div id="res" class="card" hidden>
+    <h2>Score Comparison</h2>
+    <p id="scores"></p>
+    <h3>Skills Gained</h3>
+    <div id="gained"></div>
+    <h3>Skills Lost</h3>
+    <div id="lost"></div>
+  </div>
+</main>
+<script>
+const b=document.body;
+if(localStorage.getItem('theme')==='light')b.classList.add('light');
+document.getElementById('theme').onclick=()=>{b.classList.toggle('light');localStorage.setItem('theme',b.classList.contains('light')?'light':'dark')};
+document.getElementById('cf').onsubmit=async(e)=>{
+  e.preventDefault();
+  const r=await fetch('/compare-resumes',{method:'POST',body:new FormData(e.target)});
+  const d=await r.json();
+  if(!r.ok){alert(d.detail||'Error');return;}
+  const sign=d.score_diff>=0?'+':'';
+  document.getElementById('scores').textContent=`Old: ${d.old_score}%  |  New: ${d.new_score}%  |  Diff: ${sign}${d.score_diff}%`;
+  document.getElementById('gained').innerHTML=d.skills_gained.length?d.skills_gained.map(s=>`<span class="tag gained">✓ ${s}</span>`).join(''):'None';
+  document.getElementById('lost').innerHTML=d.skills_lost.length?d.skills_lost.map(s=>`<span class="tag lost">✗ ${s}</span>`).join(''):'None';
+  document.getElementById('res').hidden=false;
+};
+</script>
+</body>
+</html>

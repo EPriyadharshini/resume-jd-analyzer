@@ -60,3 +60,10 @@ def test_skill_gap_tracker() -> None:
     body = resp.json()
     assert body["total_jds"] == 3
     assert body["gaps"][0]["label"] == "typescript: 3 of 3"
+
+
+def test_web_pages_return_200() -> None:
+    """Verify main, compare, and skill-gap HTML pages load."""
+    for path in ("/", "/compare", "/skill-gap-page"):
+        resp = client.get(path)
+        assert resp.status_code == 200
