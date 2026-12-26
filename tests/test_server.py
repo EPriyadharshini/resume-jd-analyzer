@@ -1,5 +1,6 @@
 """Tests for FastAPI endpoints in server.py."""
 
+import json
 from io import BytesIO
 import docx
 from fastapi.testclient import TestClient
@@ -38,3 +39,24 @@ def test_compare_resumes_before_vs_after() -> None:
     assert body["score_diff"] == round(body["new_score"] - body["old_score"], 1)
     assert body["skills_gained"] == ["docker", "fastapi"]
     assert body["skills_lost"] == ["mysql"]
+
+
+def test_skill_gap_tracker() -> None:
+    """Verify /skill-gap ranks missing skills by frequency across JDs."""
+    resume_bytes = _make_docx_bytes("Skills: Python")
+    jds = [
+        "Required: Python, TypeScript, Docker",
+        "Required: Python, TypeScript",
+        "Required: Python, TypeScript, Kubernetes",
+    ]
+    resp = client.post(
+        "/skill-gap",
+        files={
+            "resume": ("resume.docx", resume_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        },
+        data={"jds": json.dumps(jds)},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total_jds"] == 3
+    assert body["gaps"][0]["label"] == "typescript: 3 of 3"

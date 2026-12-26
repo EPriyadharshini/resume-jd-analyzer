@@ -1,5 +1,7 @@
 """Web version of the analyzer. Run: uvicorn server:app --reload"""
+from collections import Counter
 from dataclasses import asdict
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -69,3 +71,31 @@ def compare_resumes(
         "skills_gained": sorted(new_matched - old_matched),
         "skills_lost": sorted(old_matched - new_matched),
     }
+
+
+@app.post("/skill-gap")
+def skill_gap(resume: UploadFile = File(...), jds: str = Form(...)):
+    """Rank missing skills by how many JDs (up to 10) require them."""
+    text = _read_resume_text(resume)
+    try:
+        parsed = json.loads(jds)
+        jd_list = [str(item).strip() for item in parsed if str(item).strip()] if isinstance(parsed, list) else []
+    except json.JSONDecodeError:
+        jd_list = [block.strip() for block in jds.split("\n---\n") if block.strip()]
+
+    jd_list = jd_list[:10]
+    if not jd_list:
+        raise HTTPException(400, "Provide at least one job description.")
+
+    counts: Counter[str] = Counter()
+    for jd in jd_list:
+        res = calculate_match_score(text, jd)
+        for skill in res.missing_skills:
+            counts[skill] += 1
+
+    total = len(jd_list)
+    ranked = [
+        {"skill": skill, "count": count, "total": total, "label": f"{skill}: {count} of {total}"}
+        for skill, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    ]
+    return {"total_jds": total, "gaps": ranked}
