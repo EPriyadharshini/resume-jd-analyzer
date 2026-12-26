@@ -22,30 +22,38 @@ def _inject_theme_css() -> None:
     st.markdown(
         """
         <style>
+        .stApp, header[data-testid="stHeader"] {
+            background-color: #000000 !important;
+        }
         .block-container {
             max-width: 1000px;
             margin: 0 auto;
         }
+        section[data-testid="stSidebar"] {
+            background-color: #111111 !important;
+        }
         .stButton > button, .stDownloadButton > button {
             color: #FFFFFF !important;
-            border: 1px solid #3A2D30 !important;
+            border: 1px solid #2A2A2A !important;
         }
         .stProgress > div > div > div > div {
             background-color: #C4421E !important;
         }
-        div[data-testid="stExpander"], div[data-baseweb="textarea"], div[data-baseweb="input"] {
-            border-color: #3A2D30 !important;
+        div[data-testid="stExpander"], div[data-baseweb="textarea"], div[data-baseweb="input"],
+        div[data-baseweb="textarea"] textarea, div[data-baseweb="input"] input {
+            background-color: #111111 !important;
+            border-color: #2A2A2A !important;
         }
         section[data-testid="stSidebar"] div[data-testid="stAlert"] {
-            background-color: #24191C !important;
-            color: #F3E9E4 !important;
-            border: 1px solid #3A2D30 !important;
+            background-color: #111111 !important;
+            color: #F2F2F2 !important;
+            border: 1px solid #2A2A2A !important;
         }
         .skill-tag-matched {
             display: inline-block;
             background-color: #303161;
-            color: #F3E9E4;
-            border: 1px solid #3A2D30;
+            color: #F2F2F2;
+            border: 1px solid #2A2A2A;
             border-radius: 6px;
             padding: 3px 9px;
             margin: 2px 4px 2px 0;
@@ -54,8 +62,8 @@ def _inject_theme_css() -> None:
         .skill-tag-missing {
             display: inline-block;
             background-color: #903015;
-            color: #F3E9E4;
-            border: 1px solid #3A2D30;
+            color: #F2F2F2;
+            border: 1px solid #2A2A2A;
             border-radius: 6px;
             padding: 3px 9px;
             margin: 2px 4px 2px 0;
